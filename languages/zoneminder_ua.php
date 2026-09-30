@@ -47,7 +47,9 @@ $dictionary=array(
             Докладніше про налаштування скрипту дивись у <a href="?view_mode=help">довідці</a> розділ <i>Налаштування скрипту</i>.',
     'ZONEMINDER_WAITING' => 'Оновлення',
     'ZONEMINDER_SCRIPT_NOT_INSTALLED' => 'Скрипт не встановлено',
-    'ZONEMINDER_LAST_UPDATE' => 'Оновлено'
+    'ZONEMINDER_LAST_UPDATE' => 'Оновлено',
+    'ZONEMINDER_STATUS_ONLINE' => 'Онлайн',
+    'ZONEMINDER_STATUS_ONFFLINE' => 'Офлайн',
 );
 
 foreach ($dictionary as $k=>$v) {

@@ -47,7 +47,9 @@ $dictionary=array(
             For more details on configuring the script, see the <a href="?view_mode=help">Help</a> section <i>Script Configuration</i>.',
     'ZONEMINDER_WAITING' => 'Waiting',
     'ZONEMINDER_SCRIPT_NOT_INSTALLED' => 'Script not installed',
-    'ZONEMINDER_LAST_UPDATE' => 'Last update'
+    'ZONEMINDER_LAST_UPDATE' => 'Last update',
+    'ZONEMINDER_STATUS_ONLINE' => 'Online',
+    'ZONEMINDER_STATUS_ONFFLINE' => 'Offline',
 
 );
 

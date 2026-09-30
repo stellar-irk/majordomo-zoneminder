@@ -229,10 +229,12 @@ class zoneminder extends module {
         $out['TOTAL']['WeekEventDiskSpace'] = 0;
         $out['TOTAL']['MonthEvents'] = 0;
         $out['TOTAL']['MonthEventDiskSpace'] = 0;
+        //$monitor_ids = array();
         if ($this->view_mode == '') {
             $info = $this->fetchMonitors();
             foreach ($info as $monitor) {
                 $id = $monitor->Monitor->Id;
+                //$monitor_ids[] = $id;
                 $url_path = $this->config['SERVER_PROTO'].'://'.$this->config['SERVER_ADDRESS'].'/zm/api/monitors/daemonStatus/id:'.$id.'/daemon:zmc.json';
                 $monitor->Monitor->monitor_color = $monitor->Monitor_Status->CaptureBandwidth == 0 ? 'red' : 'green';
                 $monitor->Monitor->CaptureFPS = $monitor->Monitor_Status->CaptureFPS;
@@ -265,6 +267,8 @@ class zoneminder extends module {
             $out['TOTAL']['DayEventDiskSpace'] = $this->formatBytes($out['TOTAL']['DayEventDiskSpace']);
             $out['TOTAL']['WeekEventDiskSpace'] = $this->formatBytes($out['TOTAL']['WeekEventDiskSpace']);
             $out['TOTAL']['MonthEventDiskSpace'] = $this->formatBytes($out['TOTAL']['MonthEventDiskSpace']);
+            //$ids = implode(",", $monitor_ids);
+            //if (isset($ids)) SQLExec("delete from `zoneminder` where `ID` not in ({$ids})");
         }
 
         if ($this->view_mode == 'events') {
@@ -407,7 +411,11 @@ class zoneminder extends module {
                         $lastupdate = new DateTime($db['lastupdate']);
                         $interval = $datenow->diff($lastupdate);
                         $totalMinutes = ($interval->days * 24 * 60) + ($interval->h * 60) + $interval->i;
-                        if ($totalMinutes < 30) $res['status'] = 'online'; else $res['status'] = 'offline';
+                        if ($totalMinutes < 30) {
+                            $res['status'] = 'online';
+                        } else {
+                            $res['status'] = 'offline';
+                        }
                         $res['lastupdate'] = $lastupdate->format('H:i d/m');
                     } else {
                         $res['status'] = 'notinstalled';
