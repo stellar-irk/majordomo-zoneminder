@@ -44,7 +44,10 @@ $dictionary=array(
                Проект в <a href="https://connect.smartliving.ru/tasks/923.html" target="_blank">Connect</a>.<br>
                Канал в <a href="https://t.me/mjdm_zoneminder" target="_blank">Telegram</a>.<br>',
     'ZONEMINDER_SCRIPT_WELL'=>'Если на сервере <b>Zoneminder</b> настроен скрипт <b>zm_eventnotify.pl</b>, то можно привязать свойство или метод на изменение статуса тревоги ниже.<br />
-            Подробнее о настройке скрипта смотри в справке.',
+            Подробнее о настройке скрипта смотри в <a href="?view_mode=help">справке</a> раздел <i>Настройка скрипта</i>.',
+    'ZONEMINDER_WAITING' => 'Обновление',
+    'ZONEMINDER_SCRIPT_NOT_INSTALLED' => 'Скрипт не установлен',
+    'ZONEMINDER_LAST_UPDATE' => 'Обновлено'
 );
 
 foreach ($dictionary as $k=>$v) {

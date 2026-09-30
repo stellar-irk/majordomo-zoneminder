@@ -14,7 +14,8 @@ logSetSignal();
 
 my $dbh = zmDbConnect();
 
-my $majordomo_host = "192.168.0.5";
+my $majordomo_host = "<MajorDomo IP address>";
+my $timer = 1;
 
 Info('Zm-MJDM-EventNotification daemon starting');
 
@@ -53,6 +54,13 @@ while (1) {
 		}
         }
         sleep 1;
+	$timer++;
+	if ($timer % 300 == 0) { 
+	    system("/usr/bin/wget 'http://".$majordomo_host."/api/module/zoneminder/ping' -qO /dev/null");
+	}
+	if ($timer > 1800) {
+	    die("Autorestart");
+	}
 }
 
 sub processStateChange {

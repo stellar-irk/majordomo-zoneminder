@@ -1,0 +1,42 @@
+<form method="post" action="?">
+<div style="display: flex; flex-direction: column; gap: 10px;">
+    <div style="display: flex; flex-direction: row; gap: 10px;">
+        <div style="border: 1px solid #EAEAEA; border-radius: 10px; padding: 5px; width: 100%;" class="zm-mobile-hide">
+            <img id="videoStream" src="/camera.php?id=[#monitor#]&scale=100" data-src="/camera.php?id=[#monitor#]&scale=100" style="width: 100%;">
+        </div>
+        <div class="form-group" style="width: 100%;">
+            <label><#LANG_ZONEMINDER_COLUMN_NAME#>:</label>
+            <input type="text" class="form-control" name="monitorname" value="[#name_override#]" />
+            <input type="hidden" name="view_mode" value="update_monitor" />
+            <input type="hidden" name="monitor" value="[#monitor#]" />
+        </div>
+    </div>
+    <div class="well"><#LANG_ZONEMINDER_SCRIPT_WELL#></div>
+    <!-- LINKED_OBJECT (varchar) -->
+    <div class="form-group">
+        <label for="linked_object" class="control-label">
+            <#LANG_LINKED_OBJECT#>:
+        </label><br />
+        <input id="linked_object" name="linked_object" value="[#LINKED_OBJECT#]" type="text" class="form-control">
+    </div>
+    <!-- LINKED_PROPERTY (varchar) -->
+    <div class="form-group">
+        <label for="linked_property" class="control-label">
+            <#LANG_LINKED_PROPERTY#>:
+        </label><br />
+        <input id="linked_property" name="linked_property" value="[#LINKED_PROPERTY#]" type="text" class="form-control">
+    </div>
+    <!-- LINKED_METHOD (varchar) -->
+    <div class="form-group">
+        <label class="control-label">
+            <#LANG_METHOD#>:
+        </label><br />
+        <input id="linked_method" name="linked_method" value="[#LINKED_METHOD#]" type="text" class="form-control">
+    </div>
+    <div style="display: flex; flex-direction: row; gap: 10px;">
+        <button type="submit" class="zm-btn blue"><#LANG_UPDATE#></button>
+        <a href="?" class="zm-btn" style="color: #333; text-decoration: none;"><#LANG_ZONEMINDER_CLOSE#></a>
+    </div>
+    [#module name="linkedobject" object_field="linked_object" property_field="linked_property" method_field="linked_method"#]
+</div>
+</form>

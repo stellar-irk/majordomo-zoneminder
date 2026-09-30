@@ -295,12 +295,12 @@ class zoneminder extends module {
             $out['lang'] = SETTINGS_SITE_LANGUAGE;
         }
 
-        if ($this->view_mode == 'update_monitor_name') {
+        if ($this->view_mode == 'update_monitor') {
             $dbitem['ID'] = DBSafe($this->monitor);
             if ($this->monitorname != '') $dbitem['MONITOR_NAME_OVERRIDE'] = DBSafe($this->monitorname);
             $dbitem['LINKED_OBJECT'] = DBSafe($this->linkedobject);
             $dbitem['LINKED_PROPERTY'] = DBSafe($this->linkedproperty);
-            $dbitem['LINKED_METHOD'] = DBSafe($this->linkedmetnod);
+            $dbitem['LINKED_METHOD'] = DBSafe($this->linkedmethod);
             SQLUpdate('zoneminder', $dbitem);
             $this->redirect('?');
         }
@@ -316,6 +316,15 @@ class zoneminder extends module {
                 $event->Event->Length = $this->secondsToHMS((int)$event->Event->Length);
                 $out['EVENTS'][] = convertStdClassToArray($event->Event);
             }
+        }
+
+        if ($this->view_mode == 'edit') {
+            $res = SQLSelectOne('select * from `zoneminder` where `ID`='.$this->monitor);
+            $out['monitor'] = $this->monitor;
+            $out['name_override'] = $res['MONITOR_NAME_OVERRIDE'];
+            $out['LINKED_OBJECT'] = $res['LINKED_OBJECT'];
+            $out['LINKED_PROPERTY'] = $res['LINKED_PROPERTY'];
+            $out['LINKED_METHOD'] = $res['LINKED_METHOD'];
         }
     }
 
@@ -370,7 +379,16 @@ class zoneminder extends module {
                     if ($data->monitorEventId != -1) $rec['LAST_ALERT_EVENT_ID'] = $data->monitorEventId;
                     $rec['MODIFIED_ON'] = date("Y-m-d H:i:s");
                     SQLUpdate('zoneminder', $rec);
-                    //DebMes(print_r($data, true), 'zoneminder');
+                    $db = SQLSelectOne("select * from `zoneminder` where `ID` = ".$data->monitorid);
+                    if ($db['LINKED_METHOD'])  {
+                        $params = array();
+                        $params['OLD_VALUE'] = $zm_monitor_states[$data->monitorOldState];
+                        $params['NEW_VALUE'] = $zm_monitor_states[$data->monitorState];
+                        $params['EVENT_ID'] = $data->monitorEventId;
+                        callMethodSafe($db['LINKED_OBJECT'] . '.' . $db['LINKED_METHOD'], $params);
+                    }
+                    if ($db['LINKED_PROPERTY'])
+                        SetGlobal($db['LINKED_OBJECT'].'.'.$db['LINKED_PROPERTY'], $zm_monitor_states[$data->monitorState], 0);
                     break;
                 case 'states':
                     $mon_id = $params['request'][1];
@@ -380,6 +398,25 @@ class zoneminder extends module {
                          $sql = "select `ID`, `STATE`, `LAST_ALERT_DT`, `LAST_ALERT_EVENT_ID` from `zoneminder`";
                      }
                      return SQLSelect($sql);
+                    break;
+                case 'scriptstatus':
+                    $db = SQLSelectOne("select max(`MODIFIED_ON`) as `lastupdate` from `zoneminder`");
+                    $res = array();
+                    if ($db['lastupdate'] != '') {
+                        $datenow = new DateTime();
+                        $lastupdate = new DateTime($db['lastupdate']);
+                        $interval = $datenow->diff($lastupdate);
+                        $totalMinutes = ($interval->days * 24 * 60) + ($interval->h * 60) + $interval->i;
+                        if ($totalMinutes < 30) $res['status'] = 'online'; else $res['status'] = 'offline';
+                        $res['lastupdate'] = $lastupdate->format('H:i d/m');
+                    } else {
+                        $res['status'] = 'notinstalled';
+                        $res['lastupdate'] = '';
+                    }
+                    return $res;
+                    break;
+                case 'ping':
+                    SQLExec("update `zoneminder` set `MODIFIED_ON`='".date("Y-m-d H:i:s")."' where `STATE` is not null");
                     break;
             }
             return 1;

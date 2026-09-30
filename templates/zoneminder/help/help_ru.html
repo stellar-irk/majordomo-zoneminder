@@ -36,6 +36,65 @@
     </div>
     <div class="panel panel-info">
         <div class="panel-heading">
+            <a data-toggle="collapse" data-parent="#accordion" href="#script_setup">Настройка скрипта</a>
+        </div>
+        <div class="panel-body collapse" id="script_setup">
+            <div style="width:98%">
+                <p>Perl скрипт для сервера Zoneminder можно скачать <a href="/zm_eventnotify.pl">отсюда</a> или непосредственно из <a href="https://github.com/stellar-irk/majordomo-zoneminder/blob/master/zm_eventnotify.pl">репозитория Github.</a></p>
+                <p>Для скачивания непосредственно на сервер можно использовать утилиту <b>wget</b>.<br />
+                <code>wget https://github.com/stellar-irk/majordomo-zoneminder/blob/master/zm_eventnotify.pl</code></p>
+                <p>С помощью редактора меняем в скрипте переменную <b>$majordomo_host</b> на IP-адрес сервера MajorDomo.
+                    <img src="/templates/zoneminder/help/perl_script.png" /></p>
+                <p>Затем нужно сделать файл исполняемым:<br />
+                <code>chmod +x zm_eventnotify.pl</code></p>
+                <p>Для автоматического запуска скрипта как сервиса (на примере редактора <b>mcedit</b>):
+                    <ul>
+                        <li>
+                            Создаем файл сервиса:
+                            <code>sudo mcedit /etc/systemd/system/zm_eventnotify.service</code>
+                        </li>
+                        <li>
+                            <pre>
+[Unit]
+Description=ZM Event Notify service
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/каталог/скрипта/
+ExecStart=/usr/bin/perl /каталог/скрипта/zm_eventnotify.pl
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target
+                            </pre>
+                        </li>
+                        <li>
+                            Применяем изменения:
+                            <code>sudo systemctl daemon-reload</code>
+                        </li>
+                        <li>
+                            Включаем запуск при старте системы:
+                            <code>sudo systemctl enable zm_eventnotify.service</code>
+                        </li>
+                        <li>
+                            Запускаем сервис:
+                            <code>sudo systemctl start zm_eventnotify.service</code>
+                        </li>
+                        <li>
+                            Проверяем статус сервиса:
+                            <code>systemctl status zm_eventnotify.service</code>
+                            <img src="/templates/zoneminder/help/service.png" />
+                        </li>
+                    </ul>
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="panel panel-info">
+        <div class="panel-heading">
             <a data-toggle="collapse" data-parent="#accordion" href="#module_usual">Встраивание в меню</a>
         </div>
         <div class="panel-body collapse" id="module_usual">
