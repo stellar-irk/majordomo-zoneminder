@@ -34,6 +34,8 @@ while ( my $monitor = $sth->fetchrow_hashref() ) {
     push( @monitors, $monitor );
 }
 
+system("/usr/bin/wget 'http://".$majordomo_host."/api/module/zoneminder/ping' -qO /dev/null");
+
 while (1) {
         foreach my $monitor (@monitors) {
                # Check shared memory ok
@@ -55,7 +57,7 @@ while (1) {
         }
         sleep 1;
 	$timer++;
-	if ($timer % 300 == 0) { 
+	if ($timer % 120 == 0) {
 	    system("/usr/bin/wget 'http://".$majordomo_host."/api/module/zoneminder/ping' -qO /dev/null");
 	}
 	if ($timer > 1800) {

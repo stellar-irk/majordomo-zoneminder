@@ -404,11 +404,11 @@ class zoneminder extends module {
                      return SQLSelect($sql);
                     break;
                 case 'scriptstatus':
-                    $db = SQLSelectOne("select max(`MODIFIED_ON`) as `lastupdate` from `zoneminder`");
+                    $pingtime = $this->config['PING_TIME'];
                     $res = array();
-                    if ($db['lastupdate'] != '') {
+                    if ($pingtime != '') {
                         $datenow = new DateTime();
-                        $lastupdate = new DateTime($db['lastupdate']);
+                        $lastupdate = new DateTime($pingtime);
                         $interval = $datenow->diff($lastupdate);
                         $totalMinutes = ($interval->days * 24 * 60) + ($interval->h * 60) + $interval->i;
                         if ($totalMinutes < 30) {
@@ -424,7 +424,8 @@ class zoneminder extends module {
                     return $res;
                     break;
                 case 'ping':
-                    SQLExec("update `zoneminder` set `MODIFIED_ON`='".date("Y-m-d H:i:s")."' where `STATE` is not null");
+                    $this->config['PING_TIME'] = date("Y-m-d H:i:s");
+                    $this->saveConfig();
                     break;
                 case 'event':
                         $event_id = $params['event_id'];
