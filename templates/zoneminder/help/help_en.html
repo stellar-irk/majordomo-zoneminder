@@ -36,6 +36,65 @@
     </div>
     <div class="panel panel-info">
         <div class="panel-heading">
+            <a data-toggle="collapse" data-parent="#accordion" href="#script_setup">Script configuration</a>
+        </div>
+        <div class="panel-body collapse" id="script_setup">
+            <div style="width:98%">
+                <p>The Perl script for the ZoneMinder server can be downloaded <a href="/zm_eventnotify.pl">here</a> or directly from the <a href="https://github.com/stellar-irk/majordomo-zoneminder/blob/master/zm_eventnotify.pl">GitHub repository</a>.</p>
+                <p>You can use the <b>wget</b> utility to download directly to the server.<br />
+                    <code>wget https://github.com/stellar-irk/majordomo-zoneminder/blob/master/zm_eventnotify.pl</code></p>
+                <p>Using the editor, change the <b>$majordomo_host</b> variable in the script to the IP address of the MajorDomo server.
+                    <img src="/templates/zoneminder/help/perl_script.png" /></p>
+                <p>Then, you need to make the file executable:<br />
+                    <code>chmod +x zm_eventnotify.pl</code></p>
+                <p>To automatically launch the script as a service (using the <b>mcedit</b> editor as an example):
+                <ul>
+                    <li>
+                        Create the service file:
+                        <code>sudo mcedit /etc/systemd/system/zm_eventnotify.service</code>
+                    </li>
+                    <li>
+                            <pre>
+[Unit]
+Description=ZM Event Notify service
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/каталог/скрипта/
+ExecStart=/usr/bin/perl /каталог/скрипта/zm_eventnotify.pl
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target
+                            </pre>
+                    </li>
+                    <li>
+                        Applying changes:
+                        <code>sudo systemctl daemon-reload</code>
+                    </li>
+                    <li>
+                        Enable startup at system boot:
+                        <code>sudo systemctl enable zm_eventnotify.service</code>
+                    </li>
+                    <li>
+                        Launching the service:
+                        <code>sudo systemctl start zm_eventnotify.service</code>
+                    </li>
+                    <li>
+                        Checking service status:
+                        <code>systemctl status zm_eventnotify.service</code>
+                        <img src="/templates/zoneminder/help/service.png" />
+                    </li>
+                </ul>
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="panel panel-info">
+        <div class="panel-heading">
             <a data-toggle="collapse" data-parent="#accordion" href="#module_usual">Embedding into the menu</a>
         </div>
         <div class="panel-body collapse" id="module_usual">
@@ -123,6 +182,89 @@
                 </table>
                 <img src="/templates/zoneminder/help/mobile1.png" />
                 <img src="/templates/zoneminder/help/mobile2.png" />
+            </div>
+        </div>
+    </div>
+    <div class="panel panel-info">
+        <div class="panel-heading">
+            <a data-toggle="collapse" data-parent="#accordion" href="#module_api">API Description</a>
+        </div>
+        <div class="panel-body collapse" id="module_api">
+            <div style="width:98%">
+                <p>When the script is configured, the <b>EVENT_ID</b> parameter is passed to the object method, in addition to the standard <b>OLD_VALUE</b> and <b>NEW_VALUE</b> parameters.</p>
+                <h4>Available methods:</h4>
+                <table class="table table-hover" align="left" style="margin-bottom: 5px;">
+                    <thead>
+                    <tr>
+                        <th>Method</th>
+                        <th>Description</th>
+                        <th>Parameters</th>
+                        <th>Example</th>
+                        <th>Returning value</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td><code>states</code></td>
+                        <td>Returns the status of the monitors</td>
+                        <td><code>monitor_id</code> - Monitor ID (optional)</td>
+                        <td><pre>callAPI('/api/module/zoneminder/states', 'GET', array(
+    'monitor_id' => 1,
+), true);</pre></td>
+                        <td><pre>[0] => Array
+(
+    [ID] => Monitor ID
+    [STATE] => Monitor state (idle/prealarm/alarm/alert)
+    [LAST_ALERT_DT] => Date and time of the last event
+    [LAST_ALERT_EVENT_ID] => ID of the last event
+)
+                        </pre></td>
+                    </tr>
+                    <tr>
+                        <td><code>scriptstatus</code></td>
+                        <td>Returns the status of the <b>zm_eventnotify.pl</b> script on the Zoneminder server</td>
+                        <td>none</td>
+                        <td><pre>callAPI('/api/module/zoneminder/scriptstatus', 'GET', array(), true);</pre></td>
+                        <td><pre>Array
+(
+    [status] => script status (online/offline/notinstalled)
+    [lastupdate] => date and time of update
+)
+                        </pre></td>
+                    </tr>
+                    <tr>
+                        <td><code>event</code></td>
+                        <td>Returns data about an event</td>
+                        <td><code>event_id</code> - event ID (required)<br />
+                            <code>event_action</code> - type of data received (optional)<br />
+                            <code>frame_id</code> - Frame ID for framelink mode (optional)</td>
+                        <td><pre>callAPI('/api/module/zoneminder/event', 'GET', array(
+    'event_id' => 123456,
+    'event_action' => maxscoreframe (JSON data for the frame with the highest rating) / framelink (retrieve the URL for a frame with a specific ID)
+), true);</pre></td>
+                        <td><pre>{
+  "Id": 122260854,
+  "EventId": 1739921,
+  "FrameId": 60,
+  "Type": "Alarm",
+  "TimeStamp": "2026-12-09 10:03:13",
+  "Delta": "2.36",
+  "Score": 4
+}</pre></td>
+                    </tr>
+                    </tbody>
+                </table>
+                <h4>An example of using an API to retrieve the names of objects in a frame via the YOLO neural network (running on a separate machine on the network):</h4>
+                <pre>$event_id = $params['EVENT_ID'];
+if ($event_id != -1) {
+    $max_score_frame = json_decode(callAPI("/api/module/zoneminder/event", 'GET',
+        array('event_id' => $event_id, 'event_action' => 'maxscoreframe'), true))->FrameId;
+    $framelink = callAPI("/api/module/zoneminder/event", 'GET',
+        array('event_id' => $event_id, 'event_action' => 'framelink', 'frame_id' => $max_score_frame), true);
+    $framelink = urlencode($framelink);
+    $object_list = json_decode(file_get_contents("http://192.168.0.24/?url={$framelink}"));
+    if (empty($object_list) != 1) $this->setProperty("classNamesDetected", implode(",", $object_list));
+}</pre>
             </div>
         </div>
     </div>

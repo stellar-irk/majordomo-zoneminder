@@ -43,6 +43,14 @@ $dictionary=array(
                Project on <a href="https://github.com/layet/majordomo-zoneminder" target="_blank">Github</a>.<br>
                Project on <a href="https://connect.smartliving.ru/tasks/923.html" target="_blank">Connect</a>.<br>
                Channel on <a href="https://t.me/mjdm_zoneminder" target="_blank">Telegram</a>.<br>',
+    'ZONEMINDER_SCRIPT_WELL'=>'If the <b>zm_eventnotify.pl</b> script is configured on the <b>Zoneminder</b> server, you can link a property or method to an alarm status change below.<br />
+            For more details on configuring the script, see the <a href="?view_mode=help">Help</a> section <i>Script Configuration</i>.',
+    'ZONEMINDER_WAITING' => 'Waiting',
+    'ZONEMINDER_SCRIPT_NOT_INSTALLED' => 'Script not installed',
+    'ZONEMINDER_LAST_UPDATE' => 'Last update',
+    'ZONEMINDER_STATUS_ONLINE' => 'Online',
+    'ZONEMINDER_STATUS_ONFFLINE' => 'Offline',
+
 );
 
 foreach ($dictionary as $k=>$v) {

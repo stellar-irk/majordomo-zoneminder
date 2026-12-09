@@ -86,6 +86,9 @@ class zoneminder extends module {
         global $interval;
         global $showeventlist;
         global $scale;
+        global $linked_object;
+        global $linked_property;
+        global $linked_method;
         if (isset($id)) {
             $this->id=$id;
         }
@@ -118,6 +121,15 @@ class zoneminder extends module {
         }
         if (isset($scale)) {
             $this->scale=$scale;
+        }
+        if (isset($linked_object)) {
+            $this->linkedobject=$linked_object;
+        }
+        if (isset($linked_property)) {
+            $this->linkedproperty=$linked_property;
+        }
+        if (isset($linked_method)) {
+            $this->linkedmethod=$linked_method;
         }
     }
     /**
@@ -217,12 +229,14 @@ class zoneminder extends module {
         $out['TOTAL']['WeekEventDiskSpace'] = 0;
         $out['TOTAL']['MonthEvents'] = 0;
         $out['TOTAL']['MonthEventDiskSpace'] = 0;
+        //$monitor_ids = array();
         if ($this->view_mode == '') {
             $info = $this->fetchMonitors();
             foreach ($info as $monitor) {
                 $id = $monitor->Monitor->Id;
+                //$monitor_ids[] = $id;
                 $url_path = $this->config['SERVER_PROTO'].'://'.$this->config['SERVER_ADDRESS'].'/zm/api/monitors/daemonStatus/id:'.$id.'/daemon:zmc.json';
-                $monitor->Monitor->monitor_color = json_decode(file_get_contents($url_path, false))->status == 1 ? '#33CA7F' : '#FE5F55';
+                $monitor->Monitor->monitor_color = $monitor->Monitor_Status->CaptureBandwidth == 0 ? 'red' : 'green';
                 $monitor->Monitor->CaptureFPS = $monitor->Monitor_Status->CaptureFPS;
                 $monitor->Monitor->CaptureBandwidth = sprintf("%03.2f ".LANG_ZONEMINDER_BANDWIDTH_KBS, $monitor->Monitor_Status->CaptureBandwidth / 1000);
                 $pattern="/(\\d{1,3}.\\d{1,3}.\\d{1,3}.\\d{1,3})/";
@@ -253,6 +267,8 @@ class zoneminder extends module {
             $out['TOTAL']['DayEventDiskSpace'] = $this->formatBytes($out['TOTAL']['DayEventDiskSpace']);
             $out['TOTAL']['WeekEventDiskSpace'] = $this->formatBytes($out['TOTAL']['WeekEventDiskSpace']);
             $out['TOTAL']['MonthEventDiskSpace'] = $this->formatBytes($out['TOTAL']['MonthEventDiskSpace']);
+            //$ids = implode(",", $monitor_ids);
+            //if (isset($ids)) SQLExec("delete from `zoneminder` where `ID` not in ({$ids})");
         }
 
         if ($this->view_mode == 'events') {
@@ -283,9 +299,12 @@ class zoneminder extends module {
             $out['lang'] = SETTINGS_SITE_LANGUAGE;
         }
 
-        if ($this->view_mode == 'update_monitor_name') {
+        if ($this->view_mode == 'update_monitor') {
             $dbitem['ID'] = DBSafe($this->monitor);
-            $dbitem['MONITOR_NAME_OVERRIDE'] = DBSafe($this->monitorname);
+            if ($this->monitorname != '') $dbitem['MONITOR_NAME_OVERRIDE'] = DBSafe($this->monitorname);
+            $dbitem['LINKED_OBJECT'] = DBSafe($this->linkedobject);
+            $dbitem['LINKED_PROPERTY'] = DBSafe($this->linkedproperty);
+            $dbitem['LINKED_METHOD'] = DBSafe($this->linkedmethod);
             SQLUpdate('zoneminder', $dbitem);
             $this->redirect('?');
         }
@@ -303,11 +322,14 @@ class zoneminder extends module {
             }
         }
 
-        if ($this->view_mode == 'test') {
-            $this->test();
-            //$this->redirect('?');
+        if ($this->view_mode == 'edit') {
+            $res = SQLSelectOne('select * from `zoneminder` where `ID`='.$this->monitor);
+            $out['monitor'] = $this->monitor;
+            $out['name_override'] = $res['MONITOR_NAME_OVERRIDE'];
+            $out['LINKED_OBJECT'] = $res['LINKED_OBJECT'];
+            $out['LINKED_PROPERTY'] = $res['LINKED_PROPERTY'];
+            $out['LINKED_METHOD'] = $res['LINKED_METHOD'];
         }
-
     }
 
     /**
@@ -339,12 +361,102 @@ class zoneminder extends module {
 
     /**
      *
-     * Тестовая функция
+     * API функция
      *
      */
-    function test()
+    function api($params)
     {
-        echo "<pre>".print_r(SQLSelectOne('select `MONITOR_NAME_OVERRIDE` from `zoneminder` where `ID`=2 and `MONITOR_NAME_OVERRIDE` is not null'), true)."</pre>";
+        $zm_monitor_states = [
+            1 => 'idle',
+            2 => 'prealarm',
+            3 => 'alarm',
+            4 => 'alert'];
+
+        $api_action = $params['request'][0];
+        if (isset($api_action)) {
+            switch ($api_action) {
+                case 'eventnotify':
+                    $data = json_decode($params['data']);
+                    $rec['ID'] = $data->monitorid;
+                    $rec['STATE'] = $zm_monitor_states[$data->monitorState];
+                    if ($data->monitorState == 4) $rec['LAST_ALERT_DT'] = date("Y-m-d H:i:s");
+                    if ($data->monitorEventId != -1) $rec['LAST_ALERT_EVENT_ID'] = $data->monitorEventId;
+                    $rec['MODIFIED_ON'] = date("Y-m-d H:i:s");
+                    SQLUpdate('zoneminder', $rec);
+                    $db = SQLSelectOne("select * from `zoneminder` where `ID` = ".$data->monitorid);
+                    if ($db['LINKED_METHOD'])  {
+                        $params = array();
+                        $params['OLD_VALUE'] = $zm_monitor_states[$data->monitorOldState];
+                        $params['NEW_VALUE'] = $zm_monitor_states[$data->monitorState];
+                        $params['EVENT_ID'] = $data->monitorEventId;
+                        callMethodSafe($db['LINKED_OBJECT'] . '.' . $db['LINKED_METHOD'], $params);
+                    }
+                    if ($db['LINKED_PROPERTY'])
+                        SetGlobal($db['LINKED_OBJECT'].'.'.$db['LINKED_PROPERTY'], $zm_monitor_states[$data->monitorState], 0);
+                    break;
+                case 'states':
+                    $mon_id = $params['monitor_id'];
+                     if (isset($mon_id) and is_numeric($mon_id)) {
+                         $sql = "select `ID`, `STATE`, `LAST_ALERT_DT`, `LAST_ALERT_EVENT_ID` from `zoneminder` where `ID` = ".$mon_id;
+                     } else {
+                         $sql = "select `ID`, `STATE`, `LAST_ALERT_DT`, `LAST_ALERT_EVENT_ID` from `zoneminder`";
+                     }
+                     return SQLSelect($sql);
+                    break;
+                case 'scriptstatus':
+                    $pingtime = $this->config['PING_TIME'];
+                    $res = array();
+                    if ($pingtime != '') {
+                        $datenow = new DateTime();
+                        $lastupdate = new DateTime($pingtime);
+                        $interval = $datenow->diff($lastupdate);
+                        $totalMinutes = ($interval->days * 24 * 60) + ($interval->h * 60) + $interval->i;
+                        if ($totalMinutes < 30) {
+                            $res['status'] = 'online';
+                        } else {
+                            $res['status'] = 'offline';
+                        }
+                        $res['lastupdate'] = $lastupdate->format('H:i d/m');
+                    } else {
+                        $res['status'] = 'notinstalled';
+                        $res['lastupdate'] = '';
+                    }
+                    return $res;
+                    break;
+                case 'ping':
+                    $this->config['PING_TIME'] = date("Y-m-d H:i:s");
+                    $this->saveConfig();
+                    break;
+                case 'event':
+                        $event_id = $params['event_id'];
+                        $event_action = $params['event_action'];
+                        $url_path = $this->config['SERVER_PROTO'] . '://' . $this->config['SERVER_ADDRESS'] . '/zm/api/events/' . $event_id . '.json';
+                        $results = json_decode(file_get_contents($url_path, false));
+                        if (!isset($event_action)) {
+                            $res['Event'] = $results->event->Event;
+                            $res['Frame'] = $results->event->Frame;
+                            return json_encode($res);
+                        }
+                        if ($event_action == 'maxscoreframe') {
+                            $res = convertStdClassToArray($results->event->Frame);
+                            $max_score = max(array_column($res, 'Score'));
+                            $max_res = array_filter($res, function($value, $key) use ($max_score) {
+                                return $value['Score'] === $max_score;
+                            }, ARRAY_FILTER_USE_BOTH);
+                            return json_encode(reset($max_res));
+                        }
+                        if ($event_action == 'framelink') {
+                            $frame_id = $params['frame_id'];
+                            if (isset($frame_id))
+                                return "{$this->config['SERVER_PROTO']}://{$this->config['SERVER_ADDRESS']}/zm/?view=image&fid={$frame_id}&eid={$event_id}&show=capture";
+                            else return "";
+                        }
+                    break;
+            }
+            return 1;
+        } else {
+            return 0;
+        }
     }
 
     /**
@@ -387,7 +499,7 @@ class zoneminder extends module {
 
     /**
      *
-     * Функция проксирования MJPEG
+     * Функция проксирования MPEG
      *
      */
     function videoMPEG($eventid)
@@ -414,10 +526,13 @@ class zoneminder extends module {
                 $exists = SQLSelectOne('select 1 from `zoneminder` where `ID`='.$monitor->Monitor->Id);
                 if($exists) SQLExec('update `zoneminder` set `MONITOR_NAME`="'.$monitor->Monitor->Name.'" where `ID`='.$monitor->Monitor->Id);
                     else SQLExec('insert into `zoneminder` (`ID`, `MONITOR_NAME`) values ('.$monitor->Monitor->Id.', "'.$monitor->Monitor->Name.'")');
-                //SQLExec('insert into `zoneminder` (`ID`, `MONITOR_NAME`) values ('.$monitor->Monitor->Id.', "'.$monitor->Monitor->Name.'") on duplicate key update set `MONITOR_NAME`="'.$monitor->Monitor->Name.'"');
 
                 $name_override = SQLSelectOne('select `MONITOR_NAME_OVERRIDE` from `zoneminder` where `ID`='.$monitor->Monitor->Id.' and `MONITOR_NAME_OVERRIDE` is not null');
-                if ($name_override) $monitor->Monitor->Name = $name_override['MONITOR_NAME_OVERRIDE'];
+                $res = SQLSelectOne('select * from `zoneminder` where `ID`='.$monitor->Monitor->Id);
+                if (isset($res['MONITOR_NAME_OVERRIDE'])) $monitor->Monitor->Name = $res['MONITOR_NAME_OVERRIDE'];
+                $monitor->Monitor->LinkedObject = $res['LINKED_OBJECT'];
+                $monitor->Monitor->LinkedProperty = $res['LINKED_PROPERTY'];
+                $monitor->Monitor->LinkedMethod = $res['LINKED_METHOD'];
             }
             return $monitors;
         }
@@ -517,6 +632,13 @@ class zoneminder extends module {
    zoneminder: ID int NOT NULL PRIMARY KEY
    zoneminder: MONITOR_NAME varchar(4000) NOT NULL
    zoneminder: MONITOR_NAME_OVERRIDE varchar(4000) NULL
+   zoneminder: STATE varchar(45) NULL
+   zoneminder: LAST_ALERT_DT datetime NULL
+   zoneminder: LAST_ALERT_EVENT_ID int NULL
+   zoneminder: LINKED_OBJECT varchar(1000) NULL
+   zoneminder: LINKED_PROPERTY varchar(1000) NULL
+   zoneminder: LINKED_METHOD varchar(1000) NULL
+   zoneminder: MODIFIED_ON datetime NULL
 EOD;
         parent::dbInstall($data);
     }
