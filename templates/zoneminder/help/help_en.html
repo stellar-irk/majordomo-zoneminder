@@ -185,6 +185,89 @@ WantedBy=multi-user.target
             </div>
         </div>
     </div>
+    <div class="panel panel-info">
+        <div class="panel-heading">
+            <a data-toggle="collapse" data-parent="#accordion" href="#module_api">API Description</a>
+        </div>
+        <div class="panel-body collapse" id="module_api">
+            <div style="width:98%">
+                <p>When the script is configured, the <b>EVENT_ID</b> parameter is passed to the object method, in addition to the standard <b>OLD_VALUE</b> and <b>NEW_VALUE</b> parameters.</p>
+                <h4>Available methods:</h4>
+                <table class="table table-hover" align="left" style="margin-bottom: 5px;">
+                    <thead>
+                    <tr>
+                        <th>Method</th>
+                        <th>Description</th>
+                        <th>Parameters</th>
+                        <th>Example</th>
+                        <th>Returning value</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td><code>states</code></td>
+                        <td>Returns the status of the monitors</td>
+                        <td><code>monitor_id</code> - Monitor ID (optional)</td>
+                        <td><pre>callAPI('/api/module/zoneminder/states', 'GET', array(
+    'monitor_id' => 1,
+), true);</pre></td>
+                        <td><pre>[0] => Array
+(
+    [ID] => Monitor ID
+    [STATE] => Monitor state (idle/prealarm/alarm/alert)
+    [LAST_ALERT_DT] => Date and time of the last event
+    [LAST_ALERT_EVENT_ID] => ID of the last event
+)
+                        </pre></td>
+                    </tr>
+                    <tr>
+                        <td><code>scriptstatus</code></td>
+                        <td>Returns the status of the <b>zm_eventnotify.pl</b> script on the Zoneminder server</td>
+                        <td>none</td>
+                        <td><pre>callAPI('/api/module/zoneminder/scriptstatus', 'GET', array(), true);</pre></td>
+                        <td><pre>Array
+(
+    [status] => script status (online/offline/notinstalled)
+    [lastupdate] => date and time of update
+)
+                        </pre></td>
+                    </tr>
+                    <tr>
+                        <td><code>event</code></td>
+                        <td>Returns data about an event</td>
+                        <td><code>event_id</code> - event ID (required)<br />
+                            <code>event_action</code> - type of data received (optional)<br />
+                            <code>frame_id</code> - Frame ID for framelink mode (optional)</td>
+                        <td><pre>callAPI('/api/module/zoneminder/event', 'GET', array(
+    'event_id' => 123456,
+    'event_action' => maxscoreframe (JSON data for the frame with the highest rating) / framelink (retrieve the URL for a frame with a specific ID)
+), true);</pre></td>
+                        <td><pre>{
+  "Id": 122260854,
+  "EventId": 1739921,
+  "FrameId": 60,
+  "Type": "Alarm",
+  "TimeStamp": "2026-12-09 10:03:13",
+  "Delta": "2.36",
+  "Score": 4
+}</pre></td>
+                    </tr>
+                    </tbody>
+                </table>
+                <h4>An example of using an API to retrieve the names of objects in a frame via the YOLO neural network (running on a separate machine on the network):</h4>
+                <pre>$event_id = $params['EVENT_ID'];
+if ($event_id != -1) {
+    $max_score_frame = json_decode(callAPI("/api/module/zoneminder/event", 'GET',
+        array('event_id' => $event_id, 'event_action' => 'maxscoreframe'), true))->FrameId;
+    $framelink = callAPI("/api/module/zoneminder/event", 'GET',
+        array('event_id' => $event_id, 'event_action' => 'framelink', 'frame_id' => $max_score_frame), true);
+    $framelink = urlencode($framelink);
+    $object_list = json_decode(file_get_contents("http://192.168.0.24/?url={$framelink}"));
+    if (empty($object_list) != 1) $this->setProperty("classNamesDetected", implode(",", $object_list));
+}</pre>
+            </div>
+        </div>
+    </div>
 </div>
 <br>
 <div>

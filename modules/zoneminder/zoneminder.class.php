@@ -395,7 +395,7 @@ class zoneminder extends module {
                         SetGlobal($db['LINKED_OBJECT'].'.'.$db['LINKED_PROPERTY'], $zm_monitor_states[$data->monitorState], 0);
                     break;
                 case 'states':
-                    $mon_id = $params['request'][1];
+                    $mon_id = $params['monitor_id'];
                      if (isset($mon_id) and is_numeric($mon_id)) {
                          $sql = "select `ID`, `STATE`, `LAST_ALERT_DT`, `LAST_ALERT_EVENT_ID` from `zoneminder` where `ID` = ".$mon_id;
                      } else {
@@ -425,6 +425,31 @@ class zoneminder extends module {
                     break;
                 case 'ping':
                     SQLExec("update `zoneminder` set `MODIFIED_ON`='".date("Y-m-d H:i:s")."' where `STATE` is not null");
+                    break;
+                case 'event':
+                        $event_id = $params['event_id'];
+                        $event_action = $params['event_action'];
+                        $url_path = $this->config['SERVER_PROTO'] . '://' . $this->config['SERVER_ADDRESS'] . '/zm/api/events/' . $event_id . '.json';
+                        $results = json_decode(file_get_contents($url_path, false));
+                        if (!isset($event_action)) {
+                            $res['Event'] = $results->event->Event;
+                            $res['Frame'] = $results->event->Frame;
+                            return json_encode($res);
+                        }
+                        if ($event_action == 'maxscoreframe') {
+                            $res = convertStdClassToArray($results->event->Frame);
+                            $max_score = max(array_column($res, 'Score'));
+                            $max_res = array_filter($res, function($value, $key) use ($max_score) {
+                                return $value['Score'] === $max_score;
+                            }, ARRAY_FILTER_USE_BOTH);
+                            return json_encode(reset($max_res));
+                        }
+                        if ($event_action == 'framelink') {
+                            $frame_id = $params['frame_id'];
+                            if (isset($frame_id))
+                                return "{$this->config['SERVER_PROTO']}://{$this->config['SERVER_ADDRESS']}/zm/?view=image&fid={$frame_id}&eid={$event_id}&show=capture";
+                            else return "";
+                        }
                     break;
             }
             return 1;
@@ -473,7 +498,7 @@ class zoneminder extends module {
 
     /**
      *
-     * Функция проксирования MJPEG
+     * Функция проксирования MPEG
      *
      */
     function videoMPEG($eventid)

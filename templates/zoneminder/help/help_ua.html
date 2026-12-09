@@ -185,6 +185,89 @@ WantedBy=multi-user.target
             </div>
         </div>
     </div>
+    <div class="panel panel-info">
+        <div class="panel-heading">
+            <a data-toggle="collapse" data-parent="#accordion" href="#module_api">Опис API</a>
+        </div>
+        <div class="panel-body collapse" id="module_api">
+            <div style="width:98%">
+                <p>При налаштованому скрипті метод об'єкта крім стандартних параметрів <b>OLD_VALUE</b> і <b>NEW_VALUE</b> прокидається параметр <b>EVENT_ID</b>.</p>
+                <h4>Доступні методи:</h4>
+                <table class="table table-hover" align="left" style="margin-bottom: 5px;">
+                    <thead>
+                    <tr>
+                        <th>Метод</th>
+                        <th>Опис</th>
+                        <th>Параметри</th>
+                        <th>Приклад</th>
+                        <th>Значення, що повертається</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td><code>states</code></td>
+                        <td>Повертає стан моніторів</td>
+                        <td><code>monitor_id</code> - IД монітора (необов'язковий)</td>
+                        <td><pre>callAPI('/api/module/zoneminder/states', 'GET', array(
+    'monitor_id' => 1,
+), true);</pre></td>
+                        <td><pre>[0] => Array
+(
+    [ID] => IД монітора
+    [STATE] => стан монітора (idle/prealarm/alarm/alert)
+    [LAST_ALERT_DT] => Дата та час останньої події
+    [LAST_ALERT_EVENT_ID] => IД останньої події
+)
+                        </pre></td>
+                    </tr>
+                    <tr>
+                        <td><code>scriptstatus</code></td>
+                        <td>Повертає стан скрипту <b>zm_eventnotify.pl</b> на сервері Zoneminder</td>
+                        <td>нi</td>
+                        <td><pre>callAPI('/api/module/zoneminder/scriptstatus', 'GET', array(), true);</pre></td>
+                        <td><pre>Array
+(
+    [status] => статус скрипту (online/offline/notinstalled)
+    [lastupdate] => дата та час оновлення
+)
+                        </pre></td>
+                    </tr>
+                    <tr>
+                        <td><code>event</code></td>
+                        <td>Повертає дані про подію</td>
+                        <td><code>event_id</code> - IД події (обов'язковий)<br />
+                            <code>event_action</code> - тип одержуваних даних (необов'язковий)<br />
+                            <code>frame_id</code> - IД кадру для режиму framelink (необов'язковий)</td>
+                        <td><pre>callAPI('/api/module/zoneminder/event', 'GET', array(
+    'event_id' => 123456,
+    'event_action' => maxscoreframe (JSON дані кадру з максимальним рейтингом)/framelink (знайти URL кадру з певним IД)
+), true);</pre></td>
+                        <td><pre>{
+  "Id": 122260854,
+  "EventId": 1739921,
+  "FrameId": 60,
+  "Type": "Alarm",
+  "TimeStamp": "2026-12-09 10:03:13",
+  "Delta": "2.36",
+  "Score": 4
+}</pre></td>
+                    </tr>
+                    </tbody>
+                </table>
+                <h4>Приклад використання API для отримання назв об'єктів у кадрі за допомогою нейромережі YOLO (на окремій машині в мережі):</h4>
+                <pre>$event_id = $params['EVENT_ID'];
+if ($event_id != -1) {
+    $max_score_frame = json_decode(callAPI("/api/module/zoneminder/event", 'GET',
+        array('event_id' => $event_id, 'event_action' => 'maxscoreframe'), true))->FrameId;
+    $framelink = callAPI("/api/module/zoneminder/event", 'GET',
+        array('event_id' => $event_id, 'event_action' => 'framelink', 'frame_id' => $max_score_frame), true);
+    $framelink = urlencode($framelink);
+    $object_list = json_decode(file_get_contents("http://192.168.0.24/?url={$framelink}"));
+    if (empty($object_list) != 1) $this->setProperty("classNamesDetected", implode(",", $object_list));
+}</pre>
+            </div>
+        </div>
+    </div>
 </div>
 <br>
 <div>
